@@ -1,0 +1,200 @@
+# Pipeline Configuration for TranscriptoSense
+# Complexity levels: bronze, silver, gold, platinum
+
+default_level: silver
+
+levels:
+  bronze:
+    description: "Baseline ASR + simple rule-based semantic extraction"
+    audio:
+      vad_enabled: true
+      vad_model: "silero"
+      diarization_enabled: false
+      noise_reduction: false
+    asr:
+      model: "openai/whisper-small"
+      languages: ["fr", "ar"]
+      timestamps: true
+      punctuation: true
+      normalize_text: true
+    semantic:
+      topic_detection: false
+      keyword_extraction: true
+      keyword_method: "tfidf"
+      ner_enabled: true
+      ner_model: "spacy"
+      relation_extraction: false
+      sentiment_analysis: false
+      action_items: true
+      action_items_method: "rules"
+      summarization: false
+    export:
+      formats: ["json", "docx"]
+
+  silver:
+    description: "Improved diarization, embeddings, NER/keywords"
+    audio:
+      vad_enabled: true
+      vad_model: "silero"
+      diarization_enabled: true
+      diarization_model: "pyannote/speaker-diarization-3.1"
+      noise_reduction: true
+      noise_reduction_model: "denoiser"
+    asr:
+      model: "openai/whisper-medium"
+      languages: ["fr", "ar"]
+      timestamps: true
+      word_timestamps: true
+      punctuation: true
+      normalize_text: true
+      transliterate_ar_to_fr: false
+    semantic:
+      topic_detection: true
+      topic_method: "embeddings"
+      topic_model: "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+      keyword_extraction: true
+      keyword_method: "keybert"
+      ner_enabled: true
+      ner_model: "spacy"
+      relation_extraction: false
+      sentiment_analysis: true
+      sentiment_model: "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+      action_items: true
+      action_items_method: "classifier"
+      summarization: true
+      summarization_method: "extractive"
+    export:
+      formats: ["json", "docx", "pdf"]
+
+  gold:
+    description: "SRL/SVO, fine-tuned action item classification, calibration"
+    audio:
+      vad_enabled: true
+      vad_model: "silero"
+      diarization_enabled: true
+      diarization_model: "pyannote/speaker-diarization-3.1"
+      speaker_roles: true
+      noise_reduction: true
+      noise_reduction_model: "denoiser"
+    asr:
+      model: "openai/whisper-large-v3"
+      languages: ["fr", "ar"]
+      timestamps: true
+      word_timestamps: true
+      punctuation: true
+      normalize_text: true
+      transliterate_ar_to_fr: true
+      handle_code_switching: true
+    semantic:
+      topic_detection: true
+      topic_method: "clustering"
+      topic_model: "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+      keyword_extraction: true
+      keyword_method: "keybert"
+      ner_enabled: true
+      ner_model: "camembert-ner"
+      relation_extraction: true
+      relation_method: "srl"
+      sentiment_analysis: true
+      sentiment_model: "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+      sentiment_calibrated: true
+      action_items: true
+      action_items_method: "finetuned"
+      action_items_model: "custom/action-classifier"
+      decisions_extraction: true
+      summarization: true
+      summarization_method: "abstractive"
+      summarization_model: "google/mt5-base"
+      query_focused_summary: true
+    export:
+      formats: ["json", "docx", "pdf", "csv", "ics"]
+
+  platinum:
+    description: "Streaming, drift detection, continual learning, robust error handling"
+    audio:
+      vad_enabled: true
+      vad_model: "silero"
+      diarization_enabled: true
+      diarization_model: "pyannote/speaker-diarization-3.1"
+      speaker_roles: true
+      speaker_identification: true
+      noise_reduction: true
+      noise_reduction_model: "denoiser"
+      streaming_enabled: true
+      chunk_size_ms: 1000
+    asr:
+      model: "openai/whisper-large-v3"
+      languages: ["fr", "ar"]
+      timestamps: true
+      word_timestamps: true
+      punctuation: true
+      normalize_text: true
+      transliterate_ar_to_fr: true
+      handle_code_switching: true
+      streaming: true
+      low_latency: true
+      confidence_scores: true
+    semantic:
+      topic_detection: true
+      topic_method: "online_clustering"
+      topic_model: "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"
+      topic_drift_detection: true
+      keyword_extraction: true
+      keyword_method: "keybert"
+      ner_enabled: true
+      ner_model: "camembert-ner"
+      ner_continual_learning: true
+      relation_extraction: true
+      relation_method: "srl"
+      sentiment_analysis: true
+      sentiment_model: "cardiffnlp/twitter-xlm-roberta-base-sentiment"
+      sentiment_calibrated: true
+      action_items: true
+      action_items_method: "finetuned"
+      action_items_model: "custom/action-classifier"
+      decisions_extraction: true
+      summarization: true
+      summarization_method: "abstractive"
+      summarization_model: "google/mt5-base"
+      query_focused_summary: true
+      incremental_summary: true
+    export:
+      formats: ["json", "docx", "pdf", "csv", "ics"]
+    monitoring:
+      drift_detection: true
+      performance_tracking: true
+      error_recovery: true
+      fallback_models: true
+
+# Language-specific settings
+languages:
+  fr:
+    spacy_model: "fr_core_news_lg"
+    stopwords: "french"
+    date_format: "%d/%m/%Y"
+  ar:
+    spacy_model: null
+    stopwords: "arabic"
+    date_format: "%Y/%m/%d"
+    transliteration_enabled: true
+  darija:
+    spacy_model: null
+    stopwords: "arabic"
+    date_format: "%d/%m/%Y"
+    fallback_to: "ar"
+
+# Server settings
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  max_file_size_mb: 500
+  temp_dir: "./temp"
+  results_dir: "./results"
+
+# Model cache settings
+models:
+  cache_dir: "./models"
+  device: "cpu"  # Using CPU - MX110 GPU has insufficient VRAM for ML models
+  precision: "float32"  # float32 required for CPU inference
+
